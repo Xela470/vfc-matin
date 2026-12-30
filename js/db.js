@@ -4,7 +4,7 @@ import { donneesDemo } from './demo.js';
 
 export const enDemo = () => new URLSearchParams(location.search).has('demo');
 const TABLES = { mesures: 'id', ressentis: 'date', respirations: 'id', reglages: 'cle' };
-const DEFAUTS = { cle: 'r', duree: 5, retrait: 60, seuil: 20, position: 'allonge', blessure: '', sauvegarde: null };
+const DEFAUTS = { cle: 'r', duree: 5, retrait: 60, seuil: 20, position: 'deux', blessure: '', sauvegarde: null };
 
 let ouverture;
 function ouvrir() {

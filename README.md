@@ -6,7 +6,7 @@ Application web personnelle pour mesurer, stocker et suivre la variabilité card
 
 | Appareil | Mesure à la ceinture | Navigateur |
 |---|---|---|
-| iPhone | Oui, à tester | **Bluefy** (App Store). Safari, Chrome et Comet n'ont pas accès au Bluetooth |
+| iPhone | Oui | **Bluefy** (App Store). Safari, Chrome et Comet n'ont pas accès au Bluetooth |
 | Android, Mac, PC | Oui | Chrome |
 | Tous | Non, mais saisie à la main et import | N'importe lequel |
 
@@ -32,7 +32,7 @@ Le Bluetooth demande une adresse en `https`, ce que GitHub Pages fournit. Avec u
 3. **Settings → Pages** : Source « Deploy from a branch », branche `main`, dossier `/ (root)`, **Save**.
 4. Après une minute ou deux, l'adresse est `https://TON-COMPTE.github.io/vfc-matin/`.
 
-Mise à jour : redéposer les fichiers modifiés. Si un fichier est ajouté, l'inscrire dans `sw.js` et y changer `vfc-1` en `vfc-2`.
+Mise à jour : redéposer les fichiers modifiés. Si un fichier est ajouté, l'inscrire dans `sw.js` et y augmenter le numéro de `CACHE`.
 
 ## Installer sur le téléphone
 
@@ -54,6 +54,8 @@ iOS peut effacer les données d'un site peu utilisé, et supprimer Bluefy les ef
 
 - **Début écarté** : 60 s par défaut (30 s au plus pour une mesure de 2 ou 3 min).
 - **Artefacts** : un battement est écarté s'il s'éloigne de plus de 20 % de ses voisins, sort de la variation habituelle **et** est isolé. Un simple filtre à 20 % effacerait de vrais battements quand la VFC est élevée. Au-delà de 10 % écartés, la mesure ne compte pas dans la tendance.
+- **Les deux** : enchaîne allongé puis debout avec un signal sonore, et lit les deux positions ensemble. La mesure allongé est enregistrée avant le passage debout.
+- **Recalcul** : les battements complets sont gardés. Changer le début écarté ou le seuil recalcule tout l'historique, sauf les valeurs saisies ou corrigées à la main.
 - **Séries séparées** : allongé, assis, debout et Garmin ont chacun leur base.
 - **Base** : les 60 jours précédents, à partir de 14 matins. **Plage normale** : moyenne ± 0,75 écart-type de ln(RMSSD).
 - **Score sur 10** : `7,5 + 1,5 × (jour − moyenne des 7 jours précédents) / écart-type + 1 × (cette moyenne − base) / écart-type`, borné entre 1 et 10. Le bonus est limité, car une VFC très haute n'est pas toujours bon signe. Cette formule est un choix pratique, pas un score validé par une étude, et elle diffère de celle d'Elite HRV.

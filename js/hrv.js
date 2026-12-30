@@ -74,6 +74,24 @@ export function retirerDebut(rr, s) {
   return rr.filter((v) => { t += (v ?? 0) / 1000; return t > s; });
 }
 
+/** Début à écarter, en secondes. Réduit sur une mesure courte, sinon il ne resterait rien. */
+export const retraitPour = (minutes, reglage) => (minutes >= 3.5 ? reglage : Math.min(reglage, 30));
+export const minutesDe = (rr) => rr.reduce((s, v) => s + (v ?? 0), 0) / 60000;
+
+/**
+ * Refait les calculs d'une mesure avec les réglages actuels, depuis ses battements d'origine.
+ * Renvoie null s'il n'y a rien à refaire : valeur saisie ou corrigée à la main, ou signal insuffisant.
+ * Sans `brut`, le début avait déjà été coupé à l'enregistrement : on ne coupe pas une 2e fois.
+ */
+export function recalculer(m, { retrait, seuil }) {
+  if (!m.rr?.length || m.corrigee) return null;
+  const utile = m.brut ? retirerDebut(m.rr, retraitPour(minutesDe(m.rr), retrait)) : m.rr;
+  try {
+    const r = calculer(utile, seuil / 100);
+    return { ...m, ...r, duree: minutesDe(utile), exclue: m.exclue || r.artefacts > 10 };
+  } catch { return null; }
+}
+
 /**
  * Cohérence cardiaque : part (en %) de la variation du cœur concentrée autour du rythme
  * respiratoire guidé (0,1 Hz = 6 cycles/min), sur l'ensemble 0,04–0,4 Hz.

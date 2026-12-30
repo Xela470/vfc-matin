@@ -1,9 +1,9 @@
 // Ouvrir tests/ dans le navigateur : tout doit être vert.
-import { calculer, trierBattements, coherence, retirerDebut } from '../js/hrv.js';
-import { serie, analyser, alertes, base, correlation } from '../js/readiness.js';
+import { calculer, trierBattements, coherence, retirerDebut, recalculer, retraitPour } from '../js/hrv.js';
+import { serie, analyser, alertes, lectureCommune, base, correlation } from '../js/readiness.js';
 import { decoder } from '../js/ble.js';
 import { hasard, donneesDemo } from '../js/demo.js';
-import { versCsv, depuisCsv, versJson, depuisJson, depuisElite, sansDoublons, validerMesure } from '../js/echanges.js';
+import { versCsv, depuisCsv, versJson, depuisJson, depuisElite, sansDoublons, completer, validerMesure } from '../js/echanges.js';
 import { decaler, dateValide, isoLocal, e } from '../js/outils.js';
 
 const res = [];
@@ -123,6 +123,45 @@ await test('Dates : jour impossible refusé, futur refusé, texte échappé', ()
   vaut(dateValide('2026-02-30'), false); vaut(decaler('2026-03-01', -1), '2026-02-28');
   vaut(validerMesure({ date: decaler(isoLocal(), 1), rmssd: 50 }), null);
   vaut(e('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;');
+});
+
+const deux = (fa, fd, fc = () => 48) => [...suite(40, fa, {}).map((m, i) => ({ ...m, fcMoy: fc(i) })), ...suite(40, fd, { position: 'debout', fcMoy: 75 }).map((m) => ({ ...m, id: 'd' + m.id }))];
+await test('Lecture commune : chaque cas donne le bon message', () => {
+  const n = (i) => 60 + (i % 5), b = (i) => (i ? n(i) : 35), lu = (...x) => lectureCommune(deux(...x), J)[0];
+  const milieu = (i) => (i ? n(i) : 62);
+  vaut(lu(milieu, milieu).titre, 'Dans ta norme, allongé et debout');
+  vaut(lu(b, milieu).titre, 'VFC basse allongé seulement');
+  vaut(lu(milieu, b).titre, 'VFC basse debout seulement');
+  vaut(lu(b, b).titre, 'VFC basse dans les deux positions');
+  vaut(lu(b, b, (i) => (i ? 48 : 60)).niveau, 'rouge');
+  vaut(lu(milieu, milieu, (i) => (i ? 48 : 60)).niveau, 'orange');
+  vaut(lu(milieu, (i) => (i < 3 ? 35 : n(i))).titre, 'VFC basse 3 jours de suite');
+});
+await test('Lecture commune : position ou base manquante, blessure', () => {
+  const n = (i) => (i ? 60 + (i % 5) : 62), tous = deux(n, n);
+  const sans = lectureCommune(tous.filter((m) => m.position !== 'debout' || m.date !== J), J)[0];
+  if (!sans.texte.includes('debout manque')) throw new Error(sans.texte);
+  vaut(lectureCommune(suite(5), J)[0].titre, 'Ta base se construit');
+  if (!lectureCommune(tous, J, 'genou')[0].texte.includes('genou')) throw new Error('blessure oubliée');
+  vaut(lectureCommune([], J), []);
+});
+await test('Recalcul : le début revient ou part, rien ne se perd', () => {
+  const rr = [...Array.from({ length: 92 }, (_, i) => (i % 2 ? 700 : 600)), ...alterne(240)];
+  const m = { id: 'a', rr, brut: true, rmssd: 1, note: 'n', exclue: false };
+  const un = recalculer(m, { retrait: 60, seuil: 20 }), tout = recalculer(un, { retrait: 0, seuil: 20 });
+  vaut(un.rmssd, 40, 1); vaut(un.note, 'n'); vaut(un.rr.length, 332);
+  if (!(tout.rmssd > un.rmssd + 10)) throw new Error('début non repris');
+  vaut(recalculer(tout, { retrait: 60, seuil: 20 }).rmssd, un.rmssd);
+  vaut(recalculer({ ...m, corrigee: true }, { retrait: 60, seuil: 20 }), null);
+  vaut(recalculer({ id: 'b', rmssd: 50 }, { retrait: 60, seuil: 20 }), null);
+  vaut(recalculer({ ...m, rr: alterne(240), brut: undefined }, { retrait: 60, seuil: 20 }).battements, 240);
+  vaut([retraitPour(5, 60), retraitPour(3.97, 60), retraitPour(2, 60)], [60, 60, 30]);
+});
+await test('Réimport : une ancienne mesure retrouve son début, garde note et étiquettes', () => {
+  const vieille = { ...suite(1)[0], id: 'elite-x', rr: alterne(240), note: 'à moi', tags: ['alcool'] };
+  const [c] = completer([{ ...vieille, note: '', tags: [], rr: alterne(300), brut: true }], [vieille]);
+  vaut([c.rr.length, c.brut, c.note, c.tags], [300, true, 'à moi', ['alcool']]);
+  vaut(completer([{ ...c }], [c]).length, 0);
 });
 
 const ko = res.filter((r) => r[1]);

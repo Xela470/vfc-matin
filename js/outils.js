@@ -55,5 +55,7 @@ export function annoncer(texte) {
 }
 
 export const POSITIONS = { allonge: 'Allongé', assis: 'Assis', debout: 'Debout', nuit: 'Nuit' };
+/** Choix proposés à l'écran : « Les deux » enchaîne et lit ensemble allongé et debout. */
+export const CHOIX_POSITION = [['deux', 'Les deux'], ['allonge', 'Allongé'], ['assis', 'Assis'], ['debout', 'Debout']];
 export const SOURCES = { ceinture: 'Ceinture', garmin: 'Garmin', autre: 'Autre' };
 export const TAGS = ['maladie', 'blessure', 'voyage', 'compétition', 'alcool', 'mauvaise nuit', 'chaleur', 'stress'];

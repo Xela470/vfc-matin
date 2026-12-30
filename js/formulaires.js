@@ -96,6 +96,7 @@ export function ouvrirMesure(m, fini) {
     const num = (c) => (m[c] != null && z[c].value === champ(m[c]) ? m[c] : z[c].value);
     const v = validerMesure({ ...m, date: z.date.value, heure: z.heure.value, source: z.source.value, position: z.position.value, rmssd: num('rmssd'), fcMoy: num('fcMoy'), note: z.note.value, tags: tags.valeur, exclue: z.exclue.checked });
     if (!v) return annoncer('Vérifie la date et la VFC (entre 1 et 400 ms).');
+    if (m.rr && (v.rmssd !== m.rmssd || v.fcMoy !== m.fcMoy)) v.corrigee = true;
     if (z.fcMoy.value.trim() && v.fcMoy == null) return annoncer('La FC doit être entre 25 et 220.');
     await poser('mesures', v); f.close(); annoncer('Mesure enregistrée'); fini?.();
   };

@@ -83,6 +83,32 @@ export function alertes(s, jour, blessure = '') {
   return out;
 }
 
+/**
+ * Lecture commune allongé + debout : le même matin vu sous deux angles.
+ * S'il manque une position ou sa base de 14 matins, on lit celle qui est prête.
+ */
+export function lectureCommune(mesures, jour, blessure = '') {
+  const sc = serie(mesures, 'ceinture', 'allonge'), sd = serie(mesures, 'ceinture', 'debout');
+  const c = analyser(sc, jour), d = analyser(sd, jour);
+  if (!c || !d || c.base.mu == null || d.base.mu == null) {
+    const s = c && (c.base.mu != null || !d || d.base.mu == null) ? sc : sd;
+    const manque = c && d ? '' : c ? 'La mesure debout manque.' : d ? 'La mesure allongé manque.' : '';
+    return alertes(s, jour, blessure).map((x, i) => (i || !manque ? x : { ...x, texte: `${x.texte} ${manque}` }));
+  }
+  const out = [], bas3 = (s) => [0, -1, -2].every((n) => analyser(s, decaler(jour, n))?.etat === 'bas');
+  const c3 = bas3(sc), d3 = bas3(sd), fc = c.fcHaute || d.fcHaute, cb = c.etat === 'bas', db = d.etat === 'bas';
+  const dire = (niveau, titre, texte) => out.push({ niveau, titre, texte });
+  if (c3 || d3) dire('rouge', 'VFC basse 3 jours de suite', `${c3 && d3 ? 'Allongé et debout' : c3 ? 'Allongé' : 'Debout'}, sous ta plage normale depuis 3 matins : privilégie la récupération.`);
+  if (cb && db && fc) dire('rouge', 'Les deux positions baissent, FC en hausse', "C'est le signal le plus net de ce test : séance facile ou repos, et surveille une maladie qui commence.");
+  else if (cb && db) dire('orange', 'VFC basse dans les deux positions', "Ta FC n'a pas bougé. Allège si tes sensations vont dans le même sens, et regarde demain.");
+  else if (cb) dire('orange', 'VFC basse allongé seulement', 'Se voit surtout après de la musculation dure. Un seul matin ne suffit pas : à confirmer demain.');
+  else if (db) dire('orange', 'VFC basse debout seulement', "Ton corps encaisse moins bien le passage debout : fatigue, nuit courte ou manque d'eau possibles. À confirmer demain.");
+  else if (fc) dire('orange', 'VFC normale, FC plus haute que d’habitude', "Chaleur, manque d'eau, stress, douleur ou mauvaise nuit peuvent suffire. À confirmer demain.");
+  else if (c.etat === 'haut') dire('gris', 'VFC allongé plus haute que d’habitude', 'Bon signe si tu te sens frais. Avec les jambes lourdes après une grosse période, cela peut aussi accompagner une surcharge.');
+  else dire('vert', 'Dans ta norme, allongé et debout', blessure ? `Rien à signaler côté récupération. Ta blessure passe d'abord : ${blessure}.` : 'Séance de qualité possible, si tu n’as ni douleur ni blessure.');
+  return out;
+}
+
 /** Corrélation de Pearson. null avant 10 points : en dessous, le chiffre ne veut rien dire. */
 export function correlation(points) {
   if (points.length < 10) return null;

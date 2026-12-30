@@ -1,6 +1,6 @@
 // Export et import : CSV, JSON (sauvegarde complète) et export brut d'Elite HRV (.zip ou .txt).
 import { dateValide, isoLocal, lireNombre, nouvelId, POSITIONS, SOURCES } from './outils.js';
-import { calculer, retirerDebut } from './hrv.js';
+import { calculer, retirerDebut, retraitPour, minutesDe } from './hrv.js';
 
 // ── Contrôle de tout ce qui entre ────────────────────────────────────────────
 const BORNES = { rmssd: [1, 400], sdnn: [0, 500], pnn50: [0, 100], fcMoy: [25, 220], fcMin: [20, 220], artefacts: [0, 100], duree: [0, 60] };
@@ -19,6 +19,8 @@ export function validerMesure(m) {
   o.note = String(m.note ?? '').slice(0, 500);
   o.tags = (Array.isArray(m.tags) ? m.tags : String(m.tags ?? '').split('|')).map((t) => String(t).trim().slice(0, 30)).filter(Boolean).slice(0, 12);
   o.exclue = m.exclue === true || /^(1|oui|true)$/i.test(m.exclue ?? '');
+  if (m.brut === true) o.brut = true;           // rr contient aussi le début écarté
+  if (m.corrigee === true) o.corrigee = true;   // valeur changée à la main : jamais recalculée
   if (Array.isArray(m.rr)) o.rr = m.rr.slice(0, 5000).map((v) => (v == null ? null : dans(v, [1, 10000])));
   return o;
 }
@@ -162,8 +164,8 @@ export function depuisElite(fichiers, { retrait = 60, seuil = 20 } = {}) {
     try {
       const rr = texte.split(/\s+/).filter(Boolean).map(Number);
       if (rr.some((x) => !isFinite(x))) throw new Error('illisible');
-      const utile = retirerDebut(rr, retrait), r = calculer(utile, seuil / 100);
-      prises.push({ r, rr: utile, date: m[1], heure: `${m[2]}:${m[3]}`, min: +m[2] * 60 + +m[3] });
+      const utile = retirerDebut(rr, retraitPour(minutesDe(rr), retrait)), r = calculer(utile, seuil / 100);
+      prises.push({ r, rr, duree: minutesDe(utile), date: m[1], heure: `${m[2]}:${m[3]}`, min: +m[2] * 60 + +m[3] });
     } catch { refusees++; }
   }
   prises.sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
@@ -171,7 +173,7 @@ export function depuisElite(fichiers, { retrait = 60, seuil = 20 } = {}) {
     const av = prises[i - 1];
     p.debout = !!av && !av.debout && av.date === p.date && p.min - av.min <= 30 && p.r.fcMoy > av.r.fcMoy + 5;
     mesures.push(validerMesure({ ...p.r, id: `elite-${p.date}-${p.heure}`, date: p.date, heure: p.heure, source: 'ceinture', position: p.debout ? 'debout' : 'allonge',
-      duree: p.rr.reduce((a, b) => a + b, 0) / 60000, rr: p.rr.map(Math.round), note: 'Import Elite HRV', exclue: p.min >= 720 || p.r.artefacts > 10 }));
+      duree: p.duree, rr: p.rr.map(Math.round), brut: true, note: 'Import Elite HRV', exclue: p.min >= 720 || p.r.artefacts > 10 }));
   });
   return { mesures: mesures.filter(Boolean), ressentis: [], refusees };
 }
@@ -181,6 +183,16 @@ export function sansDoublons(nouvelles, existantes) {
   const k = (m) => `${m.date}|${m.heure}|${m.source}|${m.position}`;
   const vus = new Set(existantes.flatMap((m) => [m.id, k(m)]));
   return nouvelles.filter((m) => !vus.has(m.id) && !vus.has(k(m)) && vus.add(m.id) && vus.add(k(m)));
+}
+
+/** Anciennes mesures sans leur début : on leur rend les battements complets d'un nouvel import. */
+export function completer(nouvelles, existantes) {
+  const k = (m) => `${m.date}|${m.heure}|${m.source}|${m.position}`;
+  const par = new Map(nouvelles.filter((m) => m.brut && m.rr).flatMap((m) => [[m.id, m], [k(m), m]]));
+  return existantes.filter((m) => m.source === 'ceinture' && !m.brut).flatMap((m) => {
+    const n = par.get(m.id) ?? par.get(k(m));
+    return n ? [{ ...m, rr: n.rr, brut: true }] : [];
+  });
 }
 
 /** Partage iOS si possible, sinon téléchargement. Renvoie false si rien n'a marché. */
