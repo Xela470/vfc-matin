@@ -1,0 +1,74 @@
+// Import, export et réglages.
+import { tout, reglages, regler, poserLots, enDemo } from './db.js';
+import { versCsv, versJson, depuisCsv, depuisJson, depuisElite, lireZip, sansDoublons, donnerFichier } from './echanges.js';
+import { choix } from './formulaires.js';
+import { annoncer, isoLocal, nb, POSITIONS } from './outils.js';
+
+export async function ecranPlus(zone) {
+  const R = await reglages();
+  zone.innerHTML = `<h1>Données et réglages</h1>
+    <section class="carte pile"><div><h2>Sauvegarder</h2><p class="doux">Tes données ne sont que sur cet appareil et dans ce navigateur. La sauvegarde JSON contient tout, le CSV s'ouvre dans un tableur.</p></div>
+      <button class="principal" data-json>Sauvegarde complète (JSON)</button><button data-csv>Exporter en CSV</button><button data-copie>Copier la sauvegarde</button></section>
+    <section class="carte pile"><div><h2>Importer</h2><p class="doux">Export Elite HRV (.zip ou .txt), sauvegarde JSON, ou CSV avec au moins une colonne « date ». Rien n'est écrasé : les mesures déjà présentes sont ignorées.</p></div>
+      <label>Un CSV sans colonne « source » contient<select data-defaut><option value="garmin|nuit">ma VFC de nuit Garmin</option><option value="ceinture|allonge">mes mesures ceinture, allongé</option></select></label>
+      <label>Fichiers<input type="file" data-fichier multiple></label>
+      <details><summary>Coller du texte (CSV ou sauvegarde)</summary><textarea data-colle rows="4" style="margin:10px 0"></textarea><button data-coller>Importer ce texte</button></details>
+      <p data-bilan role="status"></p></section>
+    <section class="carte pile"><h2>Réglages</h2>
+      <div><p class="doux">Position suivie en priorité</p><div data-pos></div></div>
+      <div><p class="doux">Début de mesure non compté (30 s au plus pour une mesure de 2 ou 3 min)</p><div data-ret></div></div>
+      <div><p class="doux">Écart à partir duquel un battement est suspect</p><div data-seuil></div></div>
+      <label>Blessure ou interdit en cours<input data-blessure maxlength="80" placeholder="ex. genou droit" value=""></label>
+      <p class="doux">Tant que ce champ est rempli, l'application ne propose pas de séance de qualité.</p></section>
+    <section class="carte pile"><div><h2>Mode démo</h2><p class="doux">90 jours inventés et une fausse ceinture, dans un espace séparé de tes vraies mesures.</p></div><a class="bouton" href="${enDemo() ? './' : '?demo=1#mesure'}">${enDemo() ? 'Quitter la démo' : 'Essayer la démo'}</a></section>
+    <p class="doux">Outil personnel de suivi, pas un dispositif médical. En cas de malaise, de douleur dans la poitrine ou de palpitations, consulte un médecin.</p>`;
+  const q = (s) => zone.querySelector(s);
+
+  const sauvegarde = async () => versJson(...(await Promise.all([tout('mesures'), tout('ressentis'), tout('respirations')])));
+  q('[data-json]').onclick = async () => {
+    if (await donnerFichier(`vfc-matin-${isoLocal()}.json`, await sauvegarde(), 'application/json')) await regler({ sauvegarde: isoLocal() });
+  };
+  q('[data-csv]').onclick = async () => donnerFichier(`vfc-matin-${isoLocal()}.csv`, versCsv(await tout('mesures'), await tout('ressentis')), 'text/csv');
+  q('[data-copie]').onclick = async () => {        // repli si le navigateur refuse les fichiers
+    try { await navigator.clipboard.writeText(await sauvegarde()); await regler({ sauvegarde: isoLocal() }); annoncer('Copié. Colle-le dans Notes ou dans un mail.'); }
+    catch { annoncer('Copie refusée par le navigateur.'); }
+  };
+
+  async function enregistrer(lot) {
+    const [m, r, resp] = await Promise.all([tout('mesures'), tout('ressentis'), tout('respirations')]);
+    const mesures = sansDoublons(lot.mesures, m), dates = new Set(r.map((x) => x.date)), ids = new Set(resp.map((x) => x.id));
+    const ressentis = lot.ressentis.filter((x) => !dates.has(x.date)), respirations = (lot.respirations ?? []).filter((x) => !ids.has(x.id));
+    await poserLots({ mesures, ressentis, respirations });
+    return { m: mesures.length, r: ressentis.length, deja: lot.mesures.length - mesures.length + lot.ressentis.length - ressentis.length, ko: lot.refusees };
+  }
+  const defaut = () => { const [source, position] = q('[data-defaut]').value.split('|'); return { source, position }; };
+  const texteVers = (t) => (t.trimStart().startsWith('{') ? depuisJson(t) : depuisCsv(t, defaut()));
+  const dire = (b) => { q('[data-bilan]').textContent = `${b.m} mesure${b.m > 1 ? 's' : ''} et ${b.r} ressenti${b.r > 1 ? 's' : ''} ajouté${b.m + b.r > 1 ? 's' : ''}.${b.deja ? ` ${b.deja} déjà présents.` : ''}${b.ko ? ` ${b.ko} ligne${b.ko > 1 ? 's' : ''} ou fichier${b.ko > 1 ? 's' : ''} illisible${b.ko > 1 ? 's' : ''}.` : ''}`; };
+
+  q('[data-fichier]').onchange = async (ev) => {
+    if (!ev.target.files.length) return;
+    const somme = { m: 0, r: 0, deja: 0, ko: 0 }, elite = [];
+    q('[data-bilan]').textContent = 'Lecture…';
+    try {
+      for (const f of ev.target.files) {
+        if (/\.zip$/i.test(f.name)) elite.push(...(await lireZip(await f.arrayBuffer())));
+        else if (/\.txt$/i.test(f.name)) elite.push({ nom: f.name, texte: await f.text() });
+        else { const b = await enregistrer(texteVers(await f.text())); for (const k in somme) somme[k] += b[k]; }
+      }
+      if (elite.length) { const b = await enregistrer(depuisElite(elite, R)); for (const k in somme) somme[k] += b[k]; }
+      dire(somme);
+    } catch (err) { console.error(err); q('[data-bilan]').textContent = 'Import impossible : ' + err.message; }
+    ev.target.value = '';
+  };
+  q('[data-coller]').onclick = async () => {
+    try { dire(await enregistrer(texteVers(q('[data-colle]').value))); q('[data-colle]').value = ''; }
+    catch (err) { q('[data-bilan]').textContent = 'Import impossible : ' + err.message; }
+  };
+
+  const note = (modif) => { Object.assign(R, modif); regler(modif); };
+  q('[data-pos]').append(choix('Position suivie', ['allonge', 'assis', 'debout'].map((p) => [p, POSITIONS[p]]), R.position, (position) => note({ position })));
+  q('[data-ret]').append(choix('Début non compté', [[0, 'Rien'], [30, '30 s'], [60, '1 min']], R.retrait, (retrait) => note({ retrait })));
+  q('[data-seuil]').append(choix('Seuil', [15, 20, 25, 30].map((n) => [n, nb(n) + ' %']), R.seuil, (seuil) => note({ seuil })));
+  q('[data-blessure]').value = R.blessure;
+  q('[data-blessure]').onchange = (ev) => note({ blessure: ev.target.value.trim() });
+}

@@ -1,0 +1,92 @@
+/* Sombre, une main, gros boutons. Les couleurs de courbes viennent d'une palette vérifiée
+   pour le daltonisme sur ce fond. */
+:root {
+  color-scheme: dark;
+  --fond: #111111; --carte: #191919; --creux: #242424; --trait: #333333;
+  --texte: #efefef; --doux: #a6a6a6; --bleu: #338ced; --orange: #e76624;
+  --vert-etat: #0aac23; --orange-etat: #d28e05; --rouge-etat: #eb6263; --gris-etat: #777777;
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--fond); color: var(--texte); font: 16px/1.5 -apple-system, system-ui, sans-serif; min-height: 100dvh; }
+main { max-width: 560px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom)); outline: none; }
+h1 { font-size: 24px; line-height: 1.2; margin-bottom: 16px; }
+h2 { font-size: 17px; margin-bottom: 4px; }
+p + p { margin-top: 8px; }
+a { color: #84b9f3; }
+.doux { color: var(--doux); font-size: 14px; }
+.carte { background: var(--carte); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.pile { display: grid; gap: 12px; }
+[hidden] { display: none !important; }
+
+#demo { background: #3a2c05; text-align: center; font-size: 14px; padding: calc(6px + env(safe-area-inset-top)) 12px 6px; }
+#demo a { color: inherit; }
+#demo:not([hidden]) + main { padding-top: 16px; }
+
+nav { position: fixed; inset: auto 0 0; display: flex; background: var(--carte); border-top: 1px solid var(--trait); padding-bottom: env(safe-area-inset-bottom); z-index: 2; }
+nav a { flex: 1; min-width: 0; padding: 18px 2px; text-align: center; font-size: 13px; color: var(--doux); text-decoration: none; border-top: 3px solid transparent; }
+nav a[aria-current] { color: var(--texte); font-weight: 600; border-color: var(--bleu); }
+.plein nav { display: none; }
+
+button, .bouton { display: block; width: 100%; min-height: 52px; padding: 12px 16px; border: 0; border-radius: 12px; background: var(--creux); color: var(--texte); font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+button:active { filter: brightness(1.25); }
+button:disabled { opacity: .45; }
+button.principal { background: #1b64be; color: #fff; }
+button.geant { min-height: 132px; font-size: 24px; border-radius: 22px; }
+button.danger { color: #ff9d9d; }
+:focus-visible { outline: 2px solid #84b9f3; outline-offset: 2px; }
+
+/* Choix sur une ligne */
+.choix { display: flex; gap: 6px; }
+.choix button { flex: 1; min-width: 0; min-height: 48px; padding: 6px 4px; font-weight: 500; }
+.choix button[aria-pressed=true] { background: var(--texte); color: #111; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tags button { width: auto; min-height: 42px; padding: 6px 14px; font-weight: 500; font-size: 15px; }
+.tags button[aria-pressed=true] { background: var(--texte); color: #111; }
+.etiquette { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+
+label { display: block; font-size: 14px; color: var(--doux); }
+input, select, textarea { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--trait); border-radius: 10px; background: var(--fond); color: var(--texte); font: inherit; font-size: 16px; }
+label.ligne { display: flex; align-items: center; gap: 10px; color: var(--texte); }
+label.ligne input { width: 24px; min-height: 24px; margin: 0; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.deux > * { min-width: 0; }
+
+/* Mesure */
+.direct { text-align: center; padding: 24px 0; }
+.direct .grand { font-size: 84px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.trace { width: 100%; height: 120px; display: block; }
+.etat { display: inline-flex; align-items: center; gap: 8px; }
+.etat::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--gris-etat); flex: none; }
+.bon::before, .vert::before { background: var(--vert-etat); } .moyen::before, .orange::before { background: var(--orange-etat); } .mauvais::before, .rouge::before { background: var(--rouge-etat); }
+.valeurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 8px; }
+.valeurs dt { font-size: 13px; color: var(--doux); }
+.valeurs dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.valeurs small { font-size: 13px; font-weight: 400; color: var(--doux); }
+
+/* Tableau de bord */
+.score { display: flex; align-items: center; gap: 20px; margin-bottom: 16px; }
+.score strong { white-space: nowrap; font-size: 60px; line-height: 1; font-variant-numeric: tabular-nums; }
+.score strong small { font-size: 20px; color: var(--doux); font-weight: 400; }
+.alerte b { display: flex; }
+.alerte + .alerte { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--trait); }
+.toile { position: relative; height: 240px; margin-top: 10px; }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--doux); margin-top: 8px; }
+.legende i { display: inline-block; width: 14px; height: 8px; margin-right: 6px; border-radius: 4px; vertical-align: 1px; }
+
+/* Respiration */
+.bulle { width: min(64vw, 260px); aspect-ratio: 1; margin: 28px auto; display: grid; place-items: center; position: relative; }
+.bulle i { position: absolute; inset: 0; border-radius: 50%; background: #17406f; transform: scale(.45); }
+.bulle b { position: relative; font-size: 24px; }
+
+/* Historique */
+.jour { margin: 20px 0 6px; font-size: 14px; color: var(--doux); font-weight: 600; }
+.rang { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; text-align: left; font-weight: 400; margin-bottom: 6px; background: var(--carte); }
+.rang b { font-variant-numeric: tabular-nums; }
+.rang .doux { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.rang.exclue b { text-decoration: line-through; color: var(--doux); }
+
+dialog { margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92dvh; border: 0; border-radius: 20px 20px 0 0; background: var(--carte); color: var(--texte); padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+#annonce { position: fixed; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); max-width: 528px; margin: auto; padding: 12px 16px; border-radius: 12px; background: var(--texte); color: #111; text-align: center; opacity: 0; visibility: hidden; transition: opacity .2s; z-index: 3; }
+#annonce.visible { opacity: 1; visibility: visible; }
