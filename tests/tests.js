@@ -1,4 +1,5 @@
 // Ouvrir tests/ dans le navigateur : tout doit être vert.
+import { lireAdresse, aEnvoyer } from '../js/liaison.js';
 import { calculer, trierBattements, coherence, retirerDebut, recalculer, retraitPour } from '../js/hrv.js';
 import { serie, analyser, alertes, lectureCommune, base, correlation } from '../js/readiness.js';
 import { decoder } from '../js/ble.js';
@@ -162,6 +163,20 @@ await test('Réimport : une ancienne mesure retrouve son début, garde note et �
   const [c] = completer([{ ...vieille, note: '', tags: [], rr: alterne(300), brut: true }], [vieille]);
   vaut([c.rr.length, c.brut, c.note, c.tags], [300, true, 'à moi', ['alcool']]);
   vaut(completer([{ ...c }], [c]).length, 0);
+});
+
+await test('Liaison : adresse Tailscale seulement', () => {
+  vaut(lireAdresse(' https://Mac.reseau-1.ts.net/x '), 'mac.reseau-1.ts.net');
+  for (const x of ['', 'exemple.com', 'http://mac.reseau.ts.net', 'mac.reseau.ts.net.pirate.com', 'pirate.com/mac.reseau.ts.net', 'a@mac.reseau.ts.net', 'mac.reseau.ts.net:81']) vaut(lireAdresse(x), null);
+});
+await test('Liaison : seulement les mesures faites ici, une seule fois', () => {
+  const m = (id, position, o = {}) => ({ id, date: J, heure: '08:00', source: 'ceinture', position, rmssd: 50, rr: [1000, null], brut: true, ...o });
+  const tous = [m('a', 'allonge'), m('b', 'debout', { heure: '08:06' }), m('elite-x', 'allonge', { heure: '09:00' }), m('c', 'allonge', { date: decaler(J, -1), brut: undefined }), m('d', 'allonge', { date: decaler(J, -20) }), m('e', 'allonge', { date: decaler(J, -2), exclue: true })];
+  const un = aEnvoyer(tous, [], J);
+  vaut(un.jours, { [J]: { couche: { heure: '08:00', rr: [1000, null] }, debout: { heure: '08:06', rr: [1000, null] } } });
+  vaut(aEnvoyer(tous, Object.values(un.cles), J).jours, {});
+  vaut(aEnvoyer([tous[0]], [], J, false).jours, {});
+  vaut(Object.keys(aEnvoyer([tous[0]], [], J).jours), [J]);
 });
 
 const ko = res.filter((r) => r[1]);

@@ -1,10 +1,12 @@
 // Import, export et réglages.
 import { tout, reglages, regler, poserLots, enDemo } from './db.js';
 import { recalculer } from './hrv.js';
-import { versCsv, versJson, depuisCsv, depuisJson, depuisElite, lireZip, sansDoublons, completer, donnerFichier } from './echanges.js';
+import { versCsv, versJson, depuisCsv, depuisJson, depuisElite, lireZip, donnerFichier } from './echanges.js';
+import { enregistrerLot } from './import.js';
+import { lireAdresse, synchroniser } from './liaison.js';
 import { choix } from './formulaires.js';
 import { preparerSon, arreterSon, sonnerDebout } from './direct.js';
-import { annoncer, isoLocal, nb, CHOIX_POSITION } from './outils.js';
+import { annoncer, isoLocal, courtFr, nb, CHOIX_POSITION } from './outils.js';
 
 export async function ecranPlus(zone) {
   const R = await reglages();
@@ -16,6 +18,9 @@ export async function ecranPlus(zone) {
       <label>Fichiers<input type="file" data-fichier multiple></label>
       <details><summary>Coller du texte (CSV ou sauvegarde)</summary><textarea data-colle rows="4" style="margin:10px 0"></textarea><button data-coller>Importer ce texte</button></details>
       <p data-bilan role="status"></p></section>
+    ${enDemo() ? '' : `<section class="carte pile"><div><h2>Mission Control</h2><p class="doux">Envoie chaque mesure à ton Mac après l'enregistrement, et récupère tes anciens matins Elite HRV. Tailscale doit être actif sur le téléphone.</p></div>
+      <label>Adresse Tailscale du Mac<input data-adresse inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="mac.reseau.ts.net"></label>
+      <button data-lier>Relier et synchroniser</button><button data-delier hidden>Couper la liaison</button><p class="doux" data-etat role="status"></p></section>`}
     <section class="carte pile"><h2>Réglages</h2>
       <div><p class="doux">Position suivie en priorité</p><div data-pos></div></div>
       <div><p class="doux">Début de mesure non compté (30 s au plus pour une mesure de 2 ou 3 min)</p><div data-ret></div></div>
@@ -38,14 +43,7 @@ export async function ecranPlus(zone) {
     catch { annoncer('Copie refusée par le navigateur.'); }
   };
 
-  async function enregistrer(lot) {
-    const [m, r, resp] = await Promise.all([tout('mesures'), tout('ressentis'), tout('respirations')]);
-    const mesures = sansDoublons(lot.mesures, m), dates = new Set(r.map((x) => x.date)), ids = new Set(resp.map((x) => x.id));
-    const ressentis = lot.ressentis.filter((x) => !dates.has(x.date)), respirations = (lot.respirations ?? []).filter((x) => !ids.has(x.id));
-    const completes = completer(lot.mesures, m).map((x) => recalculer(x, R) ?? x);
-    await poserLots({ mesures: [...mesures, ...completes], ressentis, respirations });
-    return { c: completes.length, m: mesures.length, r: ressentis.length, deja: lot.mesures.length - mesures.length + lot.ressentis.length - ressentis.length, ko: lot.refusees };
-  }
+  const enregistrer = (lot) => enregistrerLot(lot, R);
   const defaut = () => { const [source, position] = q('[data-defaut]').value.split('|'); return { source, position }; };
   const texteVers = (t) => (t.trimStart().startsWith('{') ? depuisJson(t) : depuisCsv(t, defaut()));
   const dire = (b) => { q('[data-bilan]').textContent = `${b.m} mesure${b.m > 1 ? 's' : ''} et ${b.r} ressenti${b.r > 1 ? 's' : ''} ajouté${b.m + b.r > 1 ? 's' : ''}.${b.c ? ` ${b.c} ancienne${b.c > 1 ? 's' : ''} complétée${b.c > 1 ? 's' : ''}.` : ''}${b.deja ? ` ${b.deja} déjà présents.` : ''}${b.ko ? ` ${b.ko} ligne${b.ko > 1 ? 's' : ''} ou fichier${b.ko > 1 ? 's' : ''} illisible${b.ko > 1 ? 's' : ''}.` : ''}`; };
@@ -70,6 +68,24 @@ export async function ecranPlus(zone) {
     catch (err) { q('[data-bilan]').textContent = 'Import impossible : ' + err.message; }
   };
 
+  if (!enDemo()) {
+    const dit = (t) => (q('[data-etat]').textContent = t), pl = (n) => (n > 1 ? 's' : '');
+    const montrer = () => { q('[data-delier]').hidden = !R.liaison; };
+    q('[data-adresse]').value = R.liaison; montrer();
+    if (R.liaisonLe) dit(`Dernier échange le ${courtFr(isoLocal(new Date(R.liaisonLe)))}.`);
+    q('[data-lier]').onclick = async (ev) => {
+      const adresse = lireAdresse(q('[data-adresse]').value), b = ev.currentTarget;
+      if (!adresse) return dit('Adresse attendue du type mac.reseau.ts.net.');
+      b.disabled = true; dit('Échange en cours…');
+      try {
+        await note({ liaison: adresse }); montrer();
+        const r = await synchroniser({ elite: true }), n = r.recus.length, k = r.elite?.m ?? 0;
+        dit(`Relié. ${n} matin${pl(n)} envoyé${pl(n)}, ${k} ancienne${pl(k)} mesure${pl(k)} Elite HRV ajoutée${pl(k)}${r.elite?.deja ? ` (${r.elite.deja} déjà là)` : ''}.${r.refus.map(([j, t]) => ` ${courtFr(j)} non pris : ${t}.`).join('')}`);
+      } catch (err) { console.error(err); dit(err.message); }
+      b.disabled = false;
+    };
+    q('[data-delier]').onclick = async () => { await note({ liaison: '' }); q('[data-adresse]').value = ''; montrer(); dit('Liaison coupée. Plus rien ne part de ce téléphone.'); };
+  }
   q('[data-son]').onclick = () => { preparerSon(); sonnerDebout(); arreterSon(); };
   const note = (modif) => { Object.assign(R, modif); return regler(modif); };
   let file = Promise.resolve();                    // un recalcul à la fois, dans l'ordre des appuis

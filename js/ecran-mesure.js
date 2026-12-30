@@ -4,6 +4,7 @@ import { serie, analyser, niveau, lectureCommune } from './readiness.js';
 import { calculer, qualite, trierBattements, retirerDebut, retraitPour, minutesDe } from './hrv.js';
 import { ceinturePossible, nouvelleCeinture, erreurConnexion, preparerSon, arreterSon, sonner, sonnerDebout, tracer } from './direct.js';
 import { garderAllume, preparerVeille } from './veille.js';
+import { synchroniser } from './liaison.js';
 import { choix, choixTags, ouvrirMesure, ouvrirRessenti } from './formulaires.js';
 import { validerMesure } from './echanges.js';
 import { annoncer, isoLocal, heureLocale, nb, nouvelId, e, POSITIONS, CHOIX_POSITION, decaler } from './outils.js';
@@ -168,6 +169,15 @@ export async function ecranMesure(zone) {
     direct(true);
   }
 
+  /** Envoi à Mission Control, si la liaison est réglée. Un échec ne perd rien : nouvel essai à l'ouverture suivante. */
+  async function envoyer() {
+    try {
+      const r = await synchroniser();
+      if (r?.refus.length) annoncer('Mission Control n’a pas pris la mesure : ' + r.refus.at(-1)[1]);
+      else if (r?.recus.length) annoncer('Envoyé à Mission Control');
+    } catch (err) { console.warn(err); annoncer('Pas encore envoyé à Mission Control. Nouvel essai à la prochaine ouverture.'); }
+  }
+
   // ── Résultat : une ou deux positions ──
   function resultat() {
     const { faits, deux } = S, bonnes = faits.filter((f) => f.mesure);
@@ -198,7 +208,7 @@ export async function ecranMesure(zone) {
       try { for (const f of bonnes) await poser('mesures', validerMesure({ ...f.mesure, note: zone.querySelector('textarea').value, tags: tags.valeur })); return true; }
       catch (err) { console.error(err); annoncer('Enregistrement impossible : ' + err.message); bouton.disabled = false; return false; }
     };
-    zone.querySelector('[data-ok]').onclick = async (ev) => { if (await garder(ev.currentTarget)) { annoncer(bonnes.length > 1 ? 'Mesures enregistrées' : 'Mesure enregistrée'); await accueil(); ouvrirRessenti(isoLocal(), accueil); } };
+    zone.querySelector('[data-ok]').onclick = async (ev) => { if (await garder(ev.currentTarget)) { annoncer(bonnes.length > 1 ? 'Mesures enregistrées' : 'Mesure enregistrée'); await accueil(); ouvrirRessenti(isoLocal(), accueil); envoyer(); } };
     const deb = zone.querySelector('[data-debout]');
     if (deb) deb.onclick = async () => { if (await garder(deb)) { S.faits = []; S.position = 'debout'; direct(); annoncer('Enregistré. Lève-toi, puis démarre.'); } };
     zone.querySelector('[data-re]').onclick = refaire;

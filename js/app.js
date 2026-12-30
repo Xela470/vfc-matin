@@ -6,6 +6,7 @@ import { ecranTableau } from './ecran-tableau.js';
 import { ecranRespirer } from './ecran-respirer.js';
 import { ecranHistorique } from './ecran-historique.js';
 import { ecranPlus } from './ecran-plus.js';
+import { synchroniser } from './liaison.js';
 
 const ECRANS = { mesure: ecranMesure, tableau: ecranTableau, respirer: ecranRespirer, historique: ecranHistorique, plus: ecranPlus };
 let nettoyer = null, tour = 0;
@@ -34,6 +35,7 @@ try {
   await preparer();
   addEventListener('hashchange', afficher);
   await afficher();
+  synchroniser({ avecIncomplet: false }).catch((err) => console.warn(err));   // ce qui n'était pas parti
 } catch (err) {
   console.error(err);
   document.getElementById('ecran').innerHTML = `<h1>Stockage indisponible</h1><p>Ce navigateur refuse d'enregistrer des données (navigation privée ?). ${e(err?.message)}</p>`;

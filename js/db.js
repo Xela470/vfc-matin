@@ -1,10 +1,10 @@
-// Stockage local (IndexedDB). Rien ne sort de l'appareil.
+// Stockage local (IndexedDB). Rien ne sort de l'appareil, sauf liaison réglée par Alex (liaison.js).
 // La démo a sa propre base, pour ne jamais mélanger de fausses données aux vraies.
 import { donneesDemo } from './demo.js';
 
 export const enDemo = () => new URLSearchParams(location.search).has('demo');
 const TABLES = { mesures: 'id', ressentis: 'date', respirations: 'id', reglages: 'cle' };
-const DEFAUTS = { cle: 'r', duree: 5, retrait: 60, seuil: 20, position: 'deux', blessure: '', sauvegarde: null };
+const DEFAUTS = { cle: 'r', duree: 5, retrait: 60, seuil: 20, position: 'deux', blessure: '', sauvegarde: null, liaison: '', liaisonLe: null, envoyes: [] };
 
 let ouverture;
 function ouvrir() {
