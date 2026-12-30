@@ -1,13 +1,13 @@
 // Respiration guidée : 5 s d'inspiration, 5 s d'expiration (6 cycles par minute).
 import { tout, poser } from './db.js';
 import { coherence } from './hrv.js';
-import { ceinturePossible, nouvelleCeinture, erreurConnexion, garderAllume, preparerSon, sonner } from './direct.js';
+import { ceinturePossible, nouvelleCeinture, erreurConnexion, garderAllume, preparerSon, arreterSon, sonner } from './direct.js';
 import { choix } from './formulaires.js';
 import { annoncer, isoLocal, heureLocale, moyenne, nb, nouvelId, courtFr } from './outils.js';
 
 export async function ecranRespirer(zone) {
   let ceinture = null, veille = null, image = 0, S = null, quitte = false, minutes = 5;
-  const fermer = () => { cancelAnimationFrame(image); ceinture?.fermer(); ceinture = null; veille?.relacher(); veille = null; document.body.classList.remove('plein'); };
+  const fermer = () => { cancelAnimationFrame(image); ceinture?.fermer(); ceinture = null; veille?.relacher(); veille = null; arreterSon(); document.body.classList.remove('plein'); };
 
   async function accueil() {
     fermer();

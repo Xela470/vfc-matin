@@ -3,6 +3,7 @@ import { tout, reglages, regler, poserLots, enDemo } from './db.js';
 import { recalculer } from './hrv.js';
 import { versCsv, versJson, depuisCsv, depuisJson, depuisElite, lireZip, sansDoublons, completer, donnerFichier } from './echanges.js';
 import { choix } from './formulaires.js';
+import { preparerSon, arreterSon, sonnerDebout } from './direct.js';
 import { annoncer, isoLocal, nb, CHOIX_POSITION } from './outils.js';
 
 export async function ecranPlus(zone) {
@@ -20,6 +21,7 @@ export async function ecranPlus(zone) {
       <div><p class="doux">Début de mesure non compté (30 s au plus pour une mesure de 2 ou 3 min)</p><div data-ret></div></div>
       <div><p class="doux">Écart à partir duquel un battement est suspect</p><div data-seuil></div></div>
       <p class="doux">Changer l'un de ces deux réglages recalcule tout l'historique à partir des battements enregistrés. Les valeurs saisies ou corrigées à la main ne bougent pas.</p>
+      <div><button data-son>Tester le signal sonore</button><p class="doux" style="margin-top:6px">Trois bips, prévus pour passer même en mode silencieux. Le volume de l'iPhone doit être monté.</p></div>
       <label>Blessure ou interdit en cours<input data-blessure maxlength="80" placeholder="ex. genou droit" value=""></label>
       <p class="doux">Tant que ce champ est rempli, l'application ne propose pas de séance de qualité.</p></section>
     <section class="carte pile"><div><h2>Mode démo</h2><p class="doux">90 jours inventés et une fausse ceinture, dans un espace séparé de tes vraies mesures.</p></div><a class="bouton" href="${enDemo() ? './' : '?demo=1#mesure'}">${enDemo() ? 'Quitter la démo' : 'Essayer la démo'}</a></section>
@@ -68,6 +70,7 @@ export async function ecranPlus(zone) {
     catch (err) { q('[data-bilan]').textContent = 'Import impossible : ' + err.message; }
   };
 
+  q('[data-son]').onclick = () => { preparerSon(); sonnerDebout(); arreterSon(); };
   const note = (modif) => { Object.assign(R, modif); return regler(modif); };
   let file = Promise.resolve();                    // un recalcul à la fois, dans l'ordre des appuis
   const refaire = (modif) => {

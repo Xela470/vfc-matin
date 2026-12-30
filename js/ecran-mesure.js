@@ -2,7 +2,7 @@
 import { tout, reglages, regler, poser, retirer, enDemo } from './db.js';
 import { serie, analyser, niveau, lectureCommune } from './readiness.js';
 import { calculer, qualite, trierBattements, retirerDebut, retraitPour, minutesDe } from './hrv.js';
-import { ceinturePossible, nouvelleCeinture, erreurConnexion, garderAllume, preparerSon, sonner, tracer } from './direct.js';
+import { ceinturePossible, nouvelleCeinture, erreurConnexion, garderAllume, preparerSon, arreterSon, sonner, sonnerDebout, tracer } from './direct.js';
 import { choix, choixTags, ouvrirMesure, ouvrirRessenti } from './formulaires.js';
 import { validerMesure } from './echanges.js';
 import { annoncer, isoLocal, heureLocale, nb, nouvelId, e, POSITIONS, CHOIX_POSITION, decaler } from './outils.js';
@@ -17,6 +17,7 @@ export async function ecranMesure(zone) {
     clearInterval(horloge); horloge = null;
     ceinture?.fermer(); ceinture = null;
     veille?.relacher(); veille = null;
+    arreterSon();
     document.body.classList.remove('plein');
   };
 
@@ -39,7 +40,7 @@ export async function ecranMesure(zone) {
     zone.querySelector('[data-ressenti]').onclick = () => ouvrirRessenti(auj, accueil);
     zone.querySelector('[data-main]').onclick = () => ouvrirMesure(null, accueil);
     if (!possible) return;
-    const aide = () => { const s = retraitPour(dur.valeur, R.retrait); zone.querySelector('[data-aide]').textContent = `${pos.valeur === 'deux' ? `${dur.valeur} min allongé, un signal sonore, puis ${dur.valeur} min debout. Désactive le mode silencieux pour l’entendre. ` : ''}Mesure au réveil, après les toilettes, électrodes mouillées.${s ? ` Les ${s} premières secondes de chaque position ne comptent pas.` : ''}`; };
+    const aide = () => { const s = retraitPour(dur.valeur, R.retrait); zone.querySelector('[data-aide]').textContent = `${pos.valeur === 'deux' ? `${dur.valeur} min allongé, un signal sonore, puis ${dur.valeur} min debout. Monte le volume. ` : ''}Mesure au réveil, après les toilettes, électrodes mouillées.${s ? ` Les ${s} premières secondes de chaque position ne comptent pas.` : ''}`; };
     const pos = choix('Position', CHOIX_POSITION, R.position, () => aide());
     const dur = choix('Durée', [2, 3, 4, 5].map((n) => [n, `${n} min`]), R.duree, (v) => { R.duree = v; regler({ duree: v }); aide(); });
     zone.querySelector('[data-pos]').append(pos); zone.querySelector('[data-dur]').append(dur);
@@ -115,7 +116,7 @@ export async function ecranMesure(zone) {
     clearInterval(horloge);
     Object.assign(S, { debut: performance.now(), rr: [], date: isoLocal(), heure: heureLocale(), minutes: R.duree, retrait: retraitPour(R.duree, R.retrait) });
     zone.querySelector('[data-depart]').hidden = true;
-    sonner();
+    if (S.faits.length && S.deux) sonnerDebout(); else { preparerSon(); sonner(); }
     horloge = setInterval(() => {
       const reste = S.minutes * 60 - ((performance.now() - S.debut) / 1000) * ceinture.vitesse;
       if (reste <= 0) return finPhase();
@@ -158,10 +159,9 @@ export async function ecranMesure(zone) {
       f.mesure = validerMesure({ ...r, id: nouvelId(), date, heure, source: 'ceinture', position, duree: minutesDe(utile), rr, brut: true, exclue: +heure.slice(0, 2) >= 12 || f.douteuse });
     } catch (err) { f.erreur = err.message; }
     S.faits.push(f);
-    if (!(S.deux && position === 'allonge')) { sonner(880, 0.9); return resultat(); }
+    if (!(S.deux && position === 'allonge')) { sonner(880, 0.9); arreterSon(); return resultat(); }
     // Enregistrée tout de suite : si l'application se ferme debout, rien n'est perdu.
     if (f.mesure) poser('mesures', f.mesure).then(() => (f.enregistree = true)).catch((err) => { console.error(err); annoncer('Enregistrement impossible : ' + err.message); });
-    [0, 450, 900].forEach((ms) => setTimeout(() => sonner(880, 0.35), ms));
     S.position = 'debout';
     if (enDemo()) ceinture.fc = 76;                // la fausse ceinture « se lève » aussi
     direct(true);
