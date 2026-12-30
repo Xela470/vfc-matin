@@ -13,15 +13,6 @@ export function erreurConnexion(err) {
   return 'Connexion impossible. Mouille les électrodes, ferme les autres applications qui utilisent la ceinture (Elite HRV, Polar), puis réessaie.';
 }
 
-/** Garde l'écran allumé. `actif` vaut false si le navigateur ne sait pas le faire. */
-export async function garderAllume() {
-  let verrou = null, fini = false;
-  const demander = async () => { try { if (!fini && !document.hidden) verrou = await navigator.wakeLock.request('screen'); } catch { verrou = null; } };
-  await demander();
-  document.addEventListener('visibilitychange', demander);
-  return { actif: !!verrou, relacher() { fini = true; document.removeEventListener('visibilitychange', demander); verrou?.release?.().catch(() => {}); } };
-}
-
 // ── Son ──
 // Sur iPhone, le bouton silencieux coupe les sons d'une page web, sauf ceux d'une « lecture audio »
 // (comme une musique). On se déclare donc en lecture pendant le chrono, de deux façons :

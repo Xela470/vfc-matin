@@ -56,6 +56,7 @@ iOS peut effacer les données d'un site peu utilisé, et supprimer Bluefy les ef
 - **Artefacts** : un battement est écarté s'il s'éloigne de plus de 20 % de ses voisins, sort de la variation habituelle **et** est isolé. Un simple filtre à 20 % effacerait de vrais battements quand la VFC est élevée. Au-delà de 10 % écartés, la mesure ne compte pas dans la tendance.
 - **Les deux** : enchaîne allongé puis debout avec un signal sonore, et lit les deux positions ensemble. La mesure allongé est enregistrée avant le passage debout.
 - **Signal sonore** : prévu pour passer même en mode silencieux (à vérifier avec Plus → Tester le signal sonore). Il coupe une musique en cours, et le volume de l'iPhone doit être monté.
+- **Écran allumé** : l'application empêche l'iPhone de se verrouiller pendant le chrono (verrou d'écran standard, sinon vidéo muette invisible). Essai sans ceinture : Respirer → Commencer sans ceinture, sans toucher l'écran.
 - **Recalcul** : les battements complets sont gardés. Changer le début écarté ou le seuil recalcule tout l'historique, sauf les valeurs saisies ou corrigées à la main.
 - **Séries séparées** : allongé, assis, debout et Garmin ont chacun leur base.
 - **Base** : les 60 jours précédents, à partir de 14 matins. **Plage normale** : moyenne ± 0,75 écart-type de ln(RMSSD).

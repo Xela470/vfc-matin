@@ -2,7 +2,8 @@
 import { tout, reglages, regler, poser, retirer, enDemo } from './db.js';
 import { serie, analyser, niveau, lectureCommune } from './readiness.js';
 import { calculer, qualite, trierBattements, retirerDebut, retraitPour, minutesDe } from './hrv.js';
-import { ceinturePossible, nouvelleCeinture, erreurConnexion, garderAllume, preparerSon, arreterSon, sonner, sonnerDebout, tracer } from './direct.js';
+import { ceinturePossible, nouvelleCeinture, erreurConnexion, preparerSon, arreterSon, sonner, sonnerDebout, tracer } from './direct.js';
+import { garderAllume, preparerVeille } from './veille.js';
 import { choix, choixTags, ouvrirMesure, ouvrirRessenti } from './formulaires.js';
 import { validerMesure } from './echanges.js';
 import { annoncer, isoLocal, heureLocale, nb, nouvelId, e, POSITIONS, CHOIX_POSITION, decaler } from './outils.js';
@@ -45,7 +46,7 @@ export async function ecranMesure(zone) {
     const dur = choix('Durée', [2, 3, 4, 5].map((n) => [n, `${n} min`]), R.duree, (v) => { R.duree = v; regler({ duree: v }); aide(); });
     zone.querySelector('[data-pos]').append(pos); zone.querySelector('[data-dur]').append(dur);
     aide();
-    zone.querySelector('[data-go]').onclick = (ev) => { preparerSon(); connecter(ev.currentTarget, pos.valeur); };
+    zone.querySelector('[data-go]').onclick = (ev) => { preparerVeille(); preparerSon(); connecter(ev.currentTarget, pos.valeur); };
   }
 
   function resumeDuJour(mesures, auj) {
@@ -72,7 +73,7 @@ export async function ecranMesure(zone) {
     }
     if (quitte) return c.fermer();
     ceinture = c;
-    veille = await garderAllume();
+    veille = await garderAllume(preparerSon);
     if (quitte) return toutFermer();
     direct();
   }
@@ -106,7 +107,7 @@ export async function ecranMesure(zone) {
       <canvas class="trace" aria-label="Derniers intervalles entre battements"></canvas>
       <p style="text-align:center;margin:12px 0 20px"><span class="etat" data-q>En attente du signal</span></p>
       <div class="pile"><button class="principal geant" data-depart disabled>Démarrer</button><button data-annuler>${auto ? 'Arrêter et garder la mesure allongé' : 'Annuler'}</button></div>
-      ${veille.actif ? '' : `<p class="doux" style="margin-top:16px">Ton navigateur ne peut pas garder l'écran allumé. Règle le verrouillage automatique de l'iPhone sur « Jamais » pendant la mesure, sinon elle s'interrompt.</p>`}`;
+      ${veille.actif ? '<p class="doux" style="margin-top:16px;text-align:center">L\'écran reste allumé tout seul. Pose le téléphone sans le verrouiller.</p>' : `<p class="doux" style="margin-top:16px">Ton navigateur ne peut pas garder l'écran allumé. Règle le verrouillage automatique de l'iPhone sur « Jamais » pendant la mesure, sinon elle s'interrompt.</p>`}`;
     zone.querySelector('[data-annuler]').onclick = auto ? () => { clearInterval(horloge); S.debut = null; resultat(); } : accueil;
     zone.querySelector('[data-depart]').onclick = demarrer;
     if (auto) demarrer();

@@ -1,7 +1,8 @@
 // Respiration guidée : 5 s d'inspiration, 5 s d'expiration (6 cycles par minute).
 import { tout, poser } from './db.js';
 import { coherence } from './hrv.js';
-import { ceinturePossible, nouvelleCeinture, erreurConnexion, garderAllume, preparerSon, arreterSon, sonner } from './direct.js';
+import { ceinturePossible, nouvelleCeinture, erreurConnexion, preparerSon, arreterSon, sonner } from './direct.js';
+import { garderAllume, preparerVeille } from './veille.js';
 import { choix } from './formulaires.js';
 import { annoncer, isoLocal, heureLocale, moyenne, nb, nouvelId, courtFr } from './outils.js';
 
@@ -17,10 +18,10 @@ export async function ecranRespirer(zone) {
       <div class="pile" style="margin:20px 0"><div data-dur></div>${ceinturePossible() ? '<button class="principal" data-avec>Commencer avec la ceinture</button>' : ''}<button data-sans class="${ceinturePossible() ? '' : 'principal'}">Commencer sans ceinture</button></div>
       ${passe.length ? `<div class="carte"><h2>Dernières séances</h2>${passe.map((p) => `<p>${courtFr(p.date)} · ${nb(p.minutes)} min${p.coherence != null ? ` · cohérence ${nb(p.coherence)} %` : ''}</p>`).join('')}</div>` : ''}`;
     zone.querySelector('[data-dur]').append(choix('Durée', [5, 10, 15, 20].map((n) => [n, `${n} min`]), minutes, (v) => (minutes = v)));
-    zone.querySelector('[data-sans]').onclick = () => { preparerSon(); lancer(); };
+    zone.querySelector('[data-sans]').onclick = () => { preparerVeille(); preparerSon(); lancer(); };
     const avec = zone.querySelector('[data-avec]');
     if (avec) avec.onclick = async () => {
-      preparerSon(); avec.disabled = true; avec.textContent = 'Connexion…';
+      preparerVeille(); preparerSon(); avec.disabled = true; avec.textContent = 'Connexion…';
       S = { rr: [], fcs: [], derniere: 0 };
       const c = nouvelleCeinture(({ fc, rr }) => {
         const t = performance.now();
@@ -39,7 +40,7 @@ export async function ecranRespirer(zone) {
 
   async function lancer() {
     if (!ceinture) S = { rr: [], fcs: [] };
-    veille = await garderAllume();
+    veille = await garderAllume(preparerSon);
     if (quitte) return fermer();
     S.rr = []; S.fcs = [];
     document.body.classList.add('plein');
