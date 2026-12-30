@@ -5,6 +5,7 @@ import { calculer, qualite, trierBattements, retirerDebut, retraitPour, minutesD
 import { ceinturePossible, nouvelleCeinture, erreurConnexion, preparerSon, arreterSon, sonner, sonnerDebout, tracer } from './direct.js';
 import { garderAllume, preparerVeille } from './veille.js';
 import { synchroniser } from './liaison.js';
+import { carteMail } from './mail.js';
 import { choix, choixTags, ouvrirMesure, ouvrirRessenti } from './formulaires.js';
 import { validerMesure } from './echanges.js';
 import { annoncer, isoLocal, heureLocale, nb, nouvelId, e, POSITIONS, CHOIX_POSITION, decaler } from './outils.js';
@@ -32,13 +33,14 @@ export async function ecranMesure(zone) {
     const vieux = !enDemo() && mesures.length >= 7 && (!R.sauvegarde || R.sauvegarde < decaler(auj, -14));
     const possible = ceinturePossible();
     zone.innerHTML = `<h1>VFC du matin</h1>
-      ${resumeDuJour(mesures, auj)}
+      ${resumeDuJour(mesures, auj)}<div data-mail></div>
       ${possible ? `<div class="pile"><div data-pos></div><div data-dur></div><button class="principal geant" data-go>Mesurer maintenant</button>
         <p class="doux" data-aide></p></div>`
       : `<div class="carte"><h2>Ce navigateur ne peut pas lire la ceinture</h2><p>Sur iPhone, ouvre cette page dans l'application <b>Bluefy</b>. Sur Android, Mac ou PC, utilise Chrome.</p>
          <p>Sinon, saisis ta valeur à la main ou importe ton export Elite HRV dans <a href="#plus">Plus</a>.</p></div>`}
       <div class="pile" style="margin-top:20px"><button data-ressenti>${fait ? 'Modifier mon ressenti' : 'Remplir mon ressenti (30 s)'}</button><button data-main>Saisir une valeur à la main</button></div>
       ${vieux ? '<p class="doux" style="margin-top:16px">Pense à sauvegarder : tes données ne sont que sur cet appareil. <a href="#plus">Exporter</a></p>' : ''}`;
+    carteMail(zone.querySelector('[data-mail]')).catch((err) => console.error(err));
     zone.querySelector('[data-ressenti]').onclick = () => ouvrirRessenti(auj, accueil);
     zone.querySelector('[data-main]').onclick = () => ouvrirMesure(null, accueil);
     if (!possible) return;

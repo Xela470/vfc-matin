@@ -58,6 +58,7 @@ iOS peut effacer les données d'un site peu utilisé, et supprimer Bluefy les ef
 - **Signal sonore** : prévu pour passer même en mode silencieux (à vérifier avec Plus → Tester le signal sonore). Il coupe une musique en cours, et le volume de l'iPhone doit être monté.
 - **Écran allumé** : l'application empêche l'iPhone de se verrouiller pendant le chrono (verrou d'écran standard, sinon vidéo muette invisible). Essai sans ceinture : Respirer → Commencer sans ceinture, sans toucher l'écran.
 - **Liaison** (facultative, éteinte par défaut) : Plus → Mission Control. Les battements partent après chaque enregistrement vers une adresse Tailscale privée (`*.ts.net`), et vers aucune autre. Un envoi raté repart à l'ouverture suivante.
+- **Envoi par mail** (facultatif, éteint par défaut) : Plus → Envoi par mail. L'accueil prépare un message contenant les battements ; rien ne part sans ton appui sur Envoyer.
 - **Recalcul** : les battements complets sont gardés. Changer le début écarté ou le seuil recalcule tout l'historique, sauf les valeurs saisies ou corrigées à la main.
 - **Séries séparées** : allongé, assis, debout et Garmin ont chacun leur base.
 - **Base** : les 60 jours précédents, à partir de 14 matins. **Plage normale** : moyenne ± 0,75 écart-type de ln(RMSSD).

@@ -4,6 +4,7 @@ import { recalculer } from './hrv.js';
 import { versCsv, versJson, depuisCsv, depuisJson, depuisElite, lireZip, donnerFichier } from './echanges.js';
 import { enregistrerLot } from './import.js';
 import { lireAdresse, synchroniser } from './liaison.js';
+import { lireMail } from './mail.js';
 import { choix } from './formulaires.js';
 import { preparerSon, arreterSon, sonnerDebout } from './direct.js';
 import { annoncer, isoLocal, courtFr, nb, CHOIX_POSITION } from './outils.js';
@@ -20,7 +21,10 @@ export async function ecranPlus(zone) {
       <p data-bilan role="status"></p></section>
     ${enDemo() ? '' : `<section class="carte pile"><div><h2>Mission Control</h2><p class="doux">Envoie chaque mesure à ton Mac après l'enregistrement, et récupère tes anciens matins Elite HRV. Tailscale doit être actif sur le téléphone.</p></div>
       <label>Adresse Tailscale du Mac<input data-adresse inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="mac.reseau.ts.net"></label>
-      <button data-lier>Relier et synchroniser</button><button data-delier hidden>Couper la liaison</button><p class="doux" data-etat role="status"></p></section>`}
+      <button data-lier>Relier et synchroniser</button><button data-delier hidden>Couper la liaison</button><p class="doux" data-etat role="status"></p></section>
+    <section class="carte pile"><div><h2>Envoi par mail</h2><p class="doux">Si Tailscale est bloqué par un autre VPN. Après chaque mesure, l'accueil propose un mail déjà rempli : tu appuies sur Envoyer, ton Mac le lit entre 6 h et 10 h.</p></div>
+      <label>Boîte lue par ton Mac<input data-boite type="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="prenom@exemple.com"></label>
+      <button data-boite-ok>Enregistrer</button><p class="doux" data-boite-etat role="status"></p></section>`}
     <section class="carte pile"><h2>Réglages</h2>
       <div><p class="doux">Position suivie en priorité</p><div data-pos></div></div>
       <div><p class="doux">Début de mesure non compté (30 s au plus pour une mesure de 2 ou 3 min)</p><div data-ret></div></div>
@@ -83,6 +87,13 @@ export async function ecranPlus(zone) {
         dit(`Relié. ${n} matin${pl(n)} envoyé${pl(n)}, ${k} ancienne${pl(k)} mesure${pl(k)} Elite HRV ajoutée${pl(k)}${r.elite?.deja ? ` (${r.elite.deja} déjà là)` : ''}.${r.refus.map(([j, t]) => ` ${courtFr(j)} non pris : ${t}.`).join('')}`);
       } catch (err) { console.error(err); dit(err.message); }
       b.disabled = false;
+    };
+    q('[data-boite]').value = R.mail;
+    q('[data-boite-ok]').onclick = async () => {
+      const saisi = q('[data-boite]').value.trim(), mail = saisi ? lireMail(saisi) : '';
+      if (mail == null) return (q('[data-boite-etat]').textContent = 'Cette adresse ne semble pas valide.');
+      await note({ mail });
+      q('[data-boite-etat]').textContent = mail ? "C'est réglé. L'envoi est proposé sur l'accueil après chaque mesure." : 'Envoi par mail coupé.';
     };
     q('[data-delier]').onclick = async () => { await note({ liaison: '' }); q('[data-adresse]').value = ''; montrer(); dit('Liaison coupée. Plus rien ne part de ce téléphone.'); };
   }

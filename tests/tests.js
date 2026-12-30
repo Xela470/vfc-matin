@@ -1,5 +1,6 @@
 // Ouvrir tests/ dans le navigateur : tout doit être vert.
 import { lireAdresse, aEnvoyer } from '../js/liaison.js';
+import { coder, lienMail, lireMail } from '../js/mail.js';
 import { calculer, trierBattements, coherence, retirerDebut, recalculer, retraitPour } from '../js/hrv.js';
 import { serie, analyser, alertes, lectureCommune, base, correlation } from '../js/readiness.js';
 import { decoder } from '../js/ble.js';
@@ -177,6 +178,15 @@ await test('Liaison : seulement les mesures faites ici, une seule fois', () => {
   vaut(aEnvoyer(tous, Object.values(un.cles), J).jours, {});
   vaut(aEnvoyer([tous[0]], [], J, false).jours, {});
   vaut(Object.keys(aEnvoyer([tous[0]], [], J).jours), [J]);
+});
+
+await test('Mail : texte complet, vérifiable, sans caractère à encoder', () => {
+  const c = coder(J, { couche: { heure: '08:00', rr: [1000, null, 990] }, debout: { heure: '08:06', rr: [700] } });
+  vaut(c, `VFC1_${J}_0800.1000.x.990_0806.700_S4.2690_FIN`);
+  vaut(encodeURIComponent(c), c);
+  vaut(new URL(lienMail('a@b.fr', c)).searchParams.get('body').includes(c), true);
+  vaut(lireMail(' a.b+c@d.fr '), 'a.b+c@d.fr');
+  for (const x of ['', 'a', 'a@b', 'a@b.fr?cc=x@y.fr', 'a@b.fr,c@d.fr']) vaut(lireMail(x), null);
 });
 
 const ko = res.filter((r) => r[1]);
